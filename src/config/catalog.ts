@@ -194,6 +194,13 @@ export const pieceCountPromptByCategoryId: Readonly<
     placeholder: "Enter chocolate count (e.g. 6, 12, 24)",
     errorMessage: "Please enter how many chocolates you'd like (minimum 1).",
   },
+  "pocket-cakes": {
+    label: "How many pocket cakes?",
+    singular: "pocket cake",
+    plural: "pocket cakes",
+    placeholder: "Enter pocket cake count (e.g. 4, 8, 12)",
+    errorMessage: "Please enter how many pocket cakes you'd like (minimum 1).",
+  },
 };
 
 /**
