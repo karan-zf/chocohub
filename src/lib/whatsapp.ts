@@ -17,6 +17,12 @@ export const PHOTO_REMINDER_TEXT =
 export const INDICATIVE_ESTIMATE_TEXT =
   "Indicative estimate / final quote confirmed on WhatsApp.";
 
+const WA_ORDERING_FOR_SOMEONE_ELSE_LINE =
+  "I will share their location and phone number on WhatsApp shortly in following messages.";
+
+const WA_PHOTO_LINE =
+  "I'll share the reference photo for customisation if I have any customisation requests.";
+
 export function formatFillingBadge(extraAmount: number | null): string {
   if (typeof extraAmount === "number" && Number.isFinite(extraAmount)) {
     return `+₹${extraAmount}`;
@@ -91,7 +97,7 @@ export function buildSingleDishMessage(
   }
 
   lines.push(``);
-  lines.push(`_${PHOTO_REMINDER_TEXT}_`);
+  lines.push(`_${WA_PHOTO_LINE}_`);
   lines.push(`_${INDICATIVE_ESTIMATE_TEXT}_`);
 
   return lines.join("\n");
@@ -118,7 +124,7 @@ export function buildInquiryMessage(
     lines.push(`• Mode: Delivery`);
     if (form.orderingForSomeoneElse) {
       lines.push(`• Ordering for someone else: Yes`);
-      lines.push(`  – ${ORDERING_FOR_SOMEONE_ELSE_TEXT}`);
+      lines.push(`  – ${WA_ORDERING_FOR_SOMEONE_ELSE_LINE}`);
     }
     if (address) lines.push(`• Address: ${address}`);
     if (form.coordinates) {
@@ -161,7 +167,7 @@ export function buildInquiryMessage(
 
   lines.push(``);
   lines.push(`—`);
-  lines.push(PHOTO_REMINDER_TEXT);
+  lines.push(WA_PHOTO_LINE);
   lines.push(INDICATIVE_ESTIMATE_TEXT);
 
   return lines.join("\n");
