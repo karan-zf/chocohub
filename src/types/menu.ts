@@ -63,9 +63,18 @@ export interface InquiryFormState {
   phone: string;
   deliveryDate: string;
   mode: FulfilmentMode;
+  orderingForSomeoneElse: boolean;
   address: string;
   coordinates: GeoCoordinates | null;
   bakerNote: string;
+}
+
+export interface PieceCountPromptConfig {
+  label: string;
+  singular: string;
+  plural: string;
+  placeholder: string;
+  errorMessage: string;
 }
 
 export interface LaunchConfig {

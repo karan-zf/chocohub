@@ -3,6 +3,7 @@ import type {
   MenuCategory,
   MenuItem,
   OccasionComboConfig,
+  PieceCountPromptConfig,
 } from "../types/menu";
 
 /**
@@ -172,11 +173,28 @@ export const weightEligibleCategoryIds: readonly string[] = [
 export const mandatoryNoteItemIds: readonly string[] = ["cupcake-any-flavour"];
 
 /**
- * 4. Cookie Quantity Prompt:
- *    Categories that open DishDrawer asking the buyer "How many cookies?"
+ * 4. Piece Quantity Prompt:
+ *    Categories that open DishDrawer asking the buyer how many pieces they want
  *    with a free numeric input before adding to the bag (no fixed pack prices).
  */
-export const cookieCountCategoryIds: readonly string[] = ["cookies-biscuits"];
+export const pieceCountPromptByCategoryId: Readonly<
+  Record<string, PieceCountPromptConfig>
+> = {
+  "cookies-biscuits": {
+    label: "How many cookies?",
+    singular: "cookie",
+    plural: "cookies",
+    placeholder: "Enter cookie count (e.g. 6, 12, 24)",
+    errorMessage: "Please enter how many cookies you'd like (minimum 1).",
+  },
+  chocolates: {
+    label: "How many chocolates?",
+    singular: "chocolate",
+    plural: "chocolates",
+    placeholder: "Enter chocolate count (e.g. 6, 12, 24)",
+    errorMessage: "Please enter how many chocolates you'd like (minimum 1).",
+  },
+};
 
 /**
  * Optional numeric "+₹" extra amounts keyed by filling item ID from `menu.json`.

@@ -8,12 +8,17 @@ type LaunchPopupProps = {
   onExploreCategory: (categoryId: string) => void;
 };
 
+/**
+ * Module-scoped flag so the popup ALWAYS appears on a full page load / refresh,
+ * but won't rudely reappear when navigating back from #/bag within the same session.
+ */
+let dismissedInSession = false;
+
 export function LaunchPopup({ items, onExploreCategory }: LaunchPopupProps) {
   const [open, setOpen] = useState(false);
 
-  // Always show the Pocket Cakes launch popup on every page load / refresh.
   useEffect(() => {
-    if (!launchConfig.enabled || items.length === 0) return;
+    if (!launchConfig.enabled || items.length === 0 || dismissedInSession) return;
     const timer = window.setTimeout(() => setOpen(true), 320);
     return () => window.clearTimeout(timer);
   }, [items.length]);
@@ -22,6 +27,7 @@ export function LaunchPopup({ items, onExploreCategory }: LaunchPopupProps) {
     if (!open) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
+        dismissedInSession = true;
         setOpen(false);
       }
     };
@@ -32,10 +38,12 @@ export function LaunchPopup({ items, onExploreCategory }: LaunchPopupProps) {
   if (!open || items.length === 0) return null;
 
   const dismiss = () => {
+    dismissedInSession = true;
     setOpen(false);
   };
 
   const handleExplore = () => {
+    dismissedInSession = true;
     setOpen(false);
     onExploreCategory(launchConfig.categoryId);
   };

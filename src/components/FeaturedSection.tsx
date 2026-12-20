@@ -1,7 +1,7 @@
 import type { ResolvedOccasionCombo, SelectedDish } from "../types/menu";
 import { dishImageSrc, onDishImageError } from "../lib/imagePath";
 import {
-  isCookieCountCategory,
+  getPieceCountPrompt,
   isFillingEligibleCategory,
   isNoteMandatoryItem,
   isWeightEligibleCategory,
@@ -57,7 +57,9 @@ export function FeaturedSection({
                 isFillingEligibleCategory(dish.category.id) ||
                 isWeightEligibleCategory(dish.category.id) ||
                 isNoteMandatoryItem(dish.item.id);
-              const needsCookiePrompt = isCookieCountCategory(dish.category.id);
+              const needsCookiePrompt = Boolean(
+                getPieceCountPrompt(dish.category.id)
+              );
               const opensPopup = isCustomise || needsCookiePrompt;
               return (
                 <article

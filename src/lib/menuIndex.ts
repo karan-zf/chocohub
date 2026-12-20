@@ -1,7 +1,6 @@
 import menuData from "../data/menu.json";
 import {
   cheesecakeAdditionsOverlay,
-  cookieCountCategoryIds,
   excludedCheesecakeItemIds,
   fillingEligibleCategoryIds,
   fillingExtraAmountById,
@@ -11,6 +10,7 @@ import {
   mostOrderedItemIds,
   navHiddenCategoryIds,
   occasionCombos,
+  pieceCountPromptByCategoryId,
   pocketCakesCategoryOverlay,
   weightEligibleCategoryIds,
 } from "../config/catalog";
@@ -18,6 +18,7 @@ import type {
   MenuCategory,
   MenuGroup,
   MenuItem,
+  PieceCountPromptConfig,
   ResolvedOccasionCombo,
   SelectedDish,
 } from "../types/menu";
@@ -89,7 +90,6 @@ for (const category of allCategories) {
 const fillingEligibleSet = new Set<string>(fillingEligibleCategoryIds);
 const weightEligibleSet = new Set<string>(weightEligibleCategoryIds);
 const mandatoryNoteSet = new Set<string>(mandatoryNoteItemIds);
-const cookieCountSet = new Set<string>(cookieCountCategoryIds);
 
 export const fillingsCategory: MenuCategory | undefined =
   categoryMap.get("fillings");
@@ -112,8 +112,10 @@ export function isNoteMandatoryItem(itemId: string): boolean {
   return mandatoryNoteSet.has(itemId);
 }
 
-export function isCookieCountCategory(categoryId: string): boolean {
-  return cookieCountSet.has(categoryId);
+export function getPieceCountPrompt(
+  categoryId: string
+): PieceCountPromptConfig | null {
+  return pieceCountPromptByCategoryId[categoryId] ?? null;
 }
 
 export function getFillingExtraAmount(fillingId: string): number | null {

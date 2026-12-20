@@ -6,9 +6,13 @@ import type {
   SelectedFilling,
 } from "../types/menu";
 import { whatsappUrl } from "../config/site";
+import { getPieceCountPrompt } from "./menuIndex";
+
+export const ORDERING_FOR_SOMEONE_ELSE_TEXT =
+  "Please share their location and phone number on WhatsApp with inquiry.";
 
 export const PHOTO_REMINDER_TEXT =
-  "Ordering for someone else? Please share their delivery location and your reference photo right after WhatsApp opens.";
+  "Please share your reference photo for customisation right after WhatsApp opens.";
 
 export const INDICATIVE_ESTIMATE_TEXT =
   "Indicative estimate / final quote confirmed on WhatsApp.";
@@ -48,12 +52,13 @@ export function formatDisplayDate(isoDate: string): string {
   });
 }
 
-function formatQuantityLabel(
+export function formatQuantityLabel(
   categoryId: string,
   quantity: number
 ): string {
-  if (categoryId === "cookies-biscuits") {
-    return `× ${quantity} ${quantity === 1 ? "cookie" : "cookies"}`;
+  const prompt = getPieceCountPrompt(categoryId);
+  if (prompt) {
+    return `× ${quantity} ${quantity === 1 ? prompt.singular : prompt.plural}`;
   }
   return `× ${quantity}`;
 }
@@ -111,6 +116,10 @@ export function buildInquiryMessage(
   }
   if (form.mode === "delivery") {
     lines.push(`• Mode: Delivery`);
+    if (form.orderingForSomeoneElse) {
+      lines.push(`• Ordering for someone else: Yes`);
+      lines.push(`  – ${ORDERING_FOR_SOMEONE_ELSE_TEXT}`);
+    }
     if (address) lines.push(`• Address: ${address}`);
     if (form.coordinates) {
       lines.push(

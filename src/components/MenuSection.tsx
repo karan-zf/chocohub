@@ -1,6 +1,6 @@
 import type { MenuCategory, SelectedDish } from "../types/menu";
 import {
-  isCookieCountCategory,
+  getPieceCountPrompt,
   isFillingEligibleCategory,
   isNoteMandatoryItem,
   isWeightEligibleCategory,
@@ -26,7 +26,7 @@ export function MenuSection({
 }: MenuSectionProps) {
   const customisable = isFillingEligibleCategory(category.id);
   const weightApplicable = isWeightEligibleCategory(category.id);
-  const cookieCountPrompt = isCookieCountCategory(category.id);
+  const cookieCountPrompt = Boolean(getPieceCountPrompt(category.id));
   const categoryItemCount = category.groups.reduce(
     (sum, group) => sum + group.items.length,
     0

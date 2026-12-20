@@ -7,7 +7,7 @@ import {
   allFillings,
   fillingGroups,
   getFillingExtraAmount,
-  isCookieCountCategory,
+  getPieceCountPrompt,
   isFillingEligibleCategory,
   isNoteMandatoryItem,
   isWeightEligibleCategory,
@@ -43,20 +43,20 @@ export function DishDrawer({
     null
   );
   const [quantity, setQuantity] = useState(1);
-  const [cookieCountInput, setCookieCountInput] = useState("1");
-  const [cookieCountError, setCookieCountError] = useState<string | null>(null);
+  const [pieceCountInput, setPieceCountInput] = useState("1");
+  const [pieceCountError, setPieceCountError] = useState<string | null>(null);
   const [weight, setWeight] = useState("");
   const [note, setNote] = useState("");
   const [noteError, setNoteError] = useState<string | null>(null);
   const noteInputRef = useRef<HTMLInputElement>(null);
-  const cookieCountRef = useRef<HTMLInputElement>(null);
+  const pieceCountRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (open) {
       setSelectedFillingId(null);
       setQuantity(1);
-      setCookieCountInput("1");
-      setCookieCountError(null);
+      setPieceCountInput("1");
+      setPieceCountError(null);
       setWeight("");
       setNote("");
       setNoteError(null);
@@ -68,7 +68,7 @@ export function DishDrawer({
   const canChooseFilling = isFillingEligibleCategory(dish.category.id);
   const canSpecifyWeight = isWeightEligibleCategory(dish.category.id);
   const requiresNote = isNoteMandatoryItem(dish.item.id);
-  const asksCookieCount = isCookieCountCategory(dish.category.id);
+  const piecePrompt = getPieceCountPrompt(dish.category.id);
 
   const selectedFilling: SelectedFilling | null = (() => {
     if (!canChooseFilling || !selectedFillingId) return null;
@@ -86,14 +86,14 @@ export function DishDrawer({
   };
 
   const validateBeforeAdd = (): boolean => {
-    if (asksCookieCount) {
-      const parsed = Number.parseInt(cookieCountInput.trim(), 10);
+    if (piecePrompt) {
+      const parsed = Number.parseInt(pieceCountInput.trim(), 10);
       if (!Number.isFinite(parsed) || parsed < 1) {
-        setCookieCountError("Please enter how many cookies you'd like (minimum 1).");
-        cookieCountRef.current?.focus();
+        setPieceCountError(piecePrompt.errorMessage);
+        pieceCountRef.current?.focus();
         return false;
       }
-      setCookieCountError(null);
+      setPieceCountError(null);
     }
     if (requiresNote && !note.trim()) {
       setNoteError(
@@ -106,8 +106,8 @@ export function DishDrawer({
     return true;
   };
 
-  const resolvedQuantity = asksCookieCount
-    ? Math.max(1, Number.parseInt(cookieCountInput.trim(), 10) || quantity)
+  const resolvedQuantity = piecePrompt
+    ? Math.max(1, Number.parseInt(pieceCountInput.trim(), 10) || quantity)
     : quantity;
 
   const handleAdd = () => {
@@ -139,10 +139,20 @@ export function DishDrawer({
     <Drawer.Root open={open} onOpenChange={onOpenChange}>
       <Drawer.Portal>
         <Drawer.Overlay className="fixed inset-0 z-50 bg-choco-950/45 backdrop-blur-[1px]" />
-        <Drawer.Content className="fixed inset-x-0 bottom-0 z-50 flex max-h-[90vh] flex-col rounded-t-3xl bg-white shadow-2xl outline-none sm:mx-auto sm:max-w-lg">
-          <div className="mx-auto mt-3 h-1.5 w-12 shrink-0 rounded-full bg-choco-200" />
+        <Drawer.Content className="fixed inset-x-0 bottom-0 z-50 flex max-h-[90vh] flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl outline-none sm:mx-auto sm:max-w-lg">
+          {/* Pinned close button — never scrolls off-screen while scrolling fillings */}
+          <button
+            type="button"
+            onClick={() => onOpenChange(false)}
+            aria-label="Close item popup"
+            className="absolute top-3 right-3 z-20 inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/95 text-choco-900 shadow-md ring-1 ring-choco-200 transition hover:bg-choco-50 active:scale-[0.96] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-choco-600"
+          >
+            <CloseIcon />
+          </button>
 
-          <div className="flex-1 overflow-y-auto px-5 pt-3.5 pb-6">
+          <div className="mx-auto mt-3 mb-1 h-1.5 w-12 shrink-0 rounded-full bg-choco-200" />
+
+          <div className="flex-1 overflow-y-auto px-5 pt-2.5 pb-6">
             <div className="relative aspect-[16/10] overflow-hidden rounded-2xl bg-choco-100">
               <img
                 src={dishImageSrc(dish.item.id)}
@@ -155,14 +165,6 @@ export function DishDrawer({
                   New
                 </span>
               )}
-              <button
-                type="button"
-                onClick={() => onOpenChange(false)}
-                aria-label="Close item popup"
-                className="absolute top-2.5 right-2.5 inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-choco-800 shadow-sm ring-1 ring-choco-200 transition hover:bg-white"
-              >
-                <CloseIcon />
-              </button>
             </div>
 
             <div className="mt-4">
@@ -182,44 +184,48 @@ export function DishDrawer({
               </p>
             </div>
 
-            {asksCookieCount && (
+            {piecePrompt && (
               <div className="mt-5 border-t border-choco-200/80 pt-4">
                 <label
-                  htmlFor="dish-cookie-count"
+                  htmlFor="dish-piece-count"
                   className="mb-1.5 block text-xs font-semibold text-choco-900"
                 >
-                  How many cookies? <span className="text-red-700">*</span>
+                  {piecePrompt.label} <span className="text-red-700">*</span>
                 </label>
                 <input
-                  ref={cookieCountRef}
-                  id="dish-cookie-count"
+                  ref={pieceCountRef}
+                  id="dish-piece-count"
                   type="number"
                   inputMode="numeric"
                   min={1}
                   step={1}
                   required
-                  value={cookieCountInput}
+                  value={pieceCountInput}
                   onChange={(e) => {
                     const val = e.target.value;
-                    setCookieCountInput(val);
+                    setPieceCountInput(val);
                     const parsed = Number.parseInt(val, 10);
                     if (Number.isFinite(parsed) && parsed >= 1) {
                       setQuantity(parsed);
-                      setCookieCountError(null);
+                      setPieceCountError(null);
                     }
                   }}
-                  placeholder="Enter cookie count (e.g. 6, 12, 24)"
-                  aria-invalid={Boolean(cookieCountError)}
+                  placeholder={piecePrompt.placeholder}
+                  aria-invalid={Boolean(pieceCountError)}
                   className={`w-full rounded-xl bg-choco-50/70 px-3.5 py-2.5 text-base text-choco-900 ring-1 outline-none placeholder:text-choco-400 focus:bg-white focus:ring-2 focus:ring-choco-600 sm:text-sm ${
-                    cookieCountError ? "ring-red-400" : "ring-choco-200"
+                    pieceCountError ? "ring-red-400" : "ring-choco-200"
                   }`}
                 />
                 <p className="mt-1.5 text-[11px] text-choco-500">
-                  Enter any count you&apos;d like — final quote confirmed on WhatsApp.
+                  Enter any count you&apos;d like — final quote confirmed on
+                  WhatsApp.
                 </p>
-                {cookieCountError && (
-                  <p role="alert" className="mt-1 text-xs font-medium text-red-700">
-                    {cookieCountError}
+                {pieceCountError && (
+                  <p
+                    role="alert"
+                    className="mt-1 text-xs font-medium text-red-700"
+                  >
+                    {pieceCountError}
                   </p>
                 )}
               </div>
@@ -387,7 +393,10 @@ export function DishDrawer({
                 }`}
               />
               {noteError && (
-                <p role="alert" className="mt-1.5 text-xs font-medium text-red-700">
+                <p
+                  role="alert"
+                  className="mt-1.5 text-xs font-medium text-red-700"
+                >
                   {noteError}
                 </p>
               )}
@@ -406,9 +415,9 @@ export function DishDrawer({
                   onClick={() => {
                     const next = Math.max(1, resolvedQuantity - 1);
                     setQuantity(next);
-                    if (asksCookieCount) {
-                      setCookieCountInput(String(next));
-                      setCookieCountError(null);
+                    if (piecePrompt) {
+                      setPieceCountInput(String(next));
+                      setPieceCountError(null);
                     }
                   }}
                   aria-label="Decrease quantity"
@@ -424,9 +433,9 @@ export function DishDrawer({
                   onClick={() => {
                     const next = resolvedQuantity + 1;
                     setQuantity(next);
-                    if (asksCookieCount) {
-                      setCookieCountInput(String(next));
-                      setCookieCountError(null);
+                    if (piecePrompt) {
+                      setPieceCountInput(String(next));
+                      setPieceCountError(null);
                     }
                   }}
                   aria-label="Increase quantity"

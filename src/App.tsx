@@ -24,7 +24,7 @@ import { FeaturedSection } from "./components/FeaturedSection";
 import { MenuSection } from "./components/MenuSection";
 import { DishDrawer } from "./components/DishDrawer";
 import { InquiryBagBar } from "./components/InquiryBagBar";
-import { InquiryBagDrawer } from "./components/InquiryBagDrawer";
+import { InquiryBagPage } from "./components/InquiryBagPage";
 import { LaunchPopup } from "./components/LaunchPopup";
 import { ActionBar } from "./components/ActionBar";
 import { Footer } from "./components/Footer";
@@ -34,13 +34,18 @@ const mostOrderedDishes = resolveMostOrderedDishes();
 const occasionCombos = resolveOccasionCombos();
 const hasFeatured = mostOrderedDishes.length > 0 || occasionCombos.length > 0;
 
+const isBagHash = () =>
+  typeof window !== "undefined" && window.location.hash === "#/bag";
+
 export default function App() {
   const [activeId, setActiveId] = useState(
     hasFeatured ? "featured" : (categories[0]?.id ?? "")
   );
+  const [view, setView] = useState<"menu" | "bag">(() =>
+    isBagHash() ? "bag" : "menu"
+  );
   const [selectedDish, setSelectedDish] = useState<SelectedDish | null>(null);
   const [dishDrawerOpen, setDishDrawerOpen] = useState(false);
-  const [bagDrawerOpen, setBagDrawerOpen] = useState(false);
   const [menuDrawerOpen, setMenuDrawerOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -59,6 +64,28 @@ export default function App() {
     if (toastTimer.current) window.clearTimeout(toastTimer.current);
     setToast(message);
     toastTimer.current = window.setTimeout(() => setToast(null), 2400);
+  }, []);
+
+  useEffect(() => {
+    const onHashChange = () => {
+      setView(isBagHash() ? "bag" : "menu");
+    };
+    window.addEventListener("hashchange", onHashChange);
+    return () => window.removeEventListener("hashchange", onHashChange);
+  }, []);
+
+  const openBagPage = useCallback(() => {
+    if (window.location.hash !== "#/bag") {
+      window.location.hash = "#/bag";
+    }
+    setView("bag");
+  }, []);
+
+  const backToMenu = useCallback(() => {
+    if (window.location.hash === "#/bag") {
+      window.history.pushState(null, "", window.location.pathname + window.location.search);
+    }
+    setView("menu");
   }, []);
 
   useEffect(() => {
@@ -160,7 +187,7 @@ export default function App() {
     }
 
     return () => observerRef.current?.disconnect();
-  }, [normalizedQuery, visibleCategories, performScrollToSection]);
+  }, [normalizedQuery, visibleCategories, performScrollToSection, view]);
 
   const scrollToCategory = useCallback(
     (id: string) => {
@@ -227,12 +254,28 @@ export default function App() {
     [bag, showToast]
   );
 
+  if (view === "bag") {
+    return (
+      <InquiryBagPage
+        items={bag.items}
+        totalCount={bag.totalCount}
+        numericFillingSubtotal={bag.numericFillingSubtotal}
+        onBackToMenu={backToMenu}
+        onUpdateQuantity={bag.updateQuantity}
+        onUpdateWeight={bag.updateWeight}
+        onUpdateNote={bag.updateNote}
+        onRemoveItem={bag.removeItem}
+        onClearBag={bag.clearBag}
+      />
+    );
+  }
+
   return (
     <div className="flex min-h-screen flex-col">
       <Header
         headerRef={setHeaderRef}
         bagCount={bag.totalCount}
-        onOpenBag={() => setBagDrawerOpen(true)}
+        onOpenBag={openBagPage}
         searchOpen={searchOpen}
         onToggleSearch={toggleSearch}
         query={query}
@@ -329,7 +372,7 @@ export default function App() {
         <InquiryBagBar
           totalCount={bag.totalCount}
           numericFillingSubtotal={bag.numericFillingSubtotal}
-          onOpen={() => setBagDrawerOpen(true)}
+          onOpen={openBagPage}
           onOpenMenu={() => setMenuDrawerOpen(true)}
         />
       ) : (
@@ -358,19 +401,6 @@ export default function App() {
         onOpenChange={setDishDrawerOpen}
         dish={selectedDish}
         onAddToBag={handleAddToBag}
-      />
-
-      <InquiryBagDrawer
-        open={bagDrawerOpen}
-        onOpenChange={setBagDrawerOpen}
-        items={bag.items}
-        totalCount={bag.totalCount}
-        numericFillingSubtotal={bag.numericFillingSubtotal}
-        onUpdateQuantity={bag.updateQuantity}
-        onUpdateWeight={bag.updateWeight}
-        onUpdateNote={bag.updateNote}
-        onRemoveItem={bag.removeItem}
-        onClearBag={bag.clearBag}
       />
 
       <CategoryMenuDrawer
