@@ -7,6 +7,7 @@ import {
   allFillings,
   fillingGroups,
   getFillingExtraAmount,
+  isCookieCountCategory,
   isFillingEligibleCategory,
   isNoteMandatoryItem,
   isWeightEligibleCategory,
@@ -42,15 +43,20 @@ export function DishDrawer({
     null
   );
   const [quantity, setQuantity] = useState(1);
+  const [cookieCountInput, setCookieCountInput] = useState("1");
+  const [cookieCountError, setCookieCountError] = useState<string | null>(null);
   const [weight, setWeight] = useState("");
   const [note, setNote] = useState("");
   const [noteError, setNoteError] = useState<string | null>(null);
   const noteInputRef = useRef<HTMLInputElement>(null);
+  const cookieCountRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (open) {
       setSelectedFillingId(null);
       setQuantity(1);
+      setCookieCountInput("1");
+      setCookieCountError(null);
       setWeight("");
       setNote("");
       setNoteError(null);
@@ -62,6 +68,7 @@ export function DishDrawer({
   const canChooseFilling = isFillingEligibleCategory(dish.category.id);
   const canSpecifyWeight = isWeightEligibleCategory(dish.category.id);
   const requiresNote = isNoteMandatoryItem(dish.item.id);
+  const asksCookieCount = isCookieCountCategory(dish.category.id);
 
   const selectedFilling: SelectedFilling | null = (() => {
     if (!canChooseFilling || !selectedFillingId) return null;
@@ -78,7 +85,16 @@ export function DishDrawer({
     setSelectedFillingId((prev) => (prev === fillingId ? null : fillingId));
   };
 
-  const validateRequiredNote = (): boolean => {
+  const validateBeforeAdd = (): boolean => {
+    if (asksCookieCount) {
+      const parsed = Number.parseInt(cookieCountInput.trim(), 10);
+      if (!Number.isFinite(parsed) || parsed < 1) {
+        setCookieCountError("Please enter how many cookies you'd like (minimum 1).");
+        cookieCountRef.current?.focus();
+        return false;
+      }
+      setCookieCountError(null);
+    }
     if (requiresNote && !note.trim()) {
       setNoteError(
         "Please type the cake flavour you'd like for these cupcakes before adding to your bag."
@@ -90,19 +106,23 @@ export function DishDrawer({
     return true;
   };
 
+  const resolvedQuantity = asksCookieCount
+    ? Math.max(1, Number.parseInt(cookieCountInput.trim(), 10) || quantity)
+    : quantity;
+
   const handleAdd = () => {
-    if (!validateRequiredNote()) return;
+    if (!validateBeforeAdd()) return;
     onAddToBag(dish, {
       filling: selectedFilling,
       weight: canSpecifyWeight ? weight.trim() : "",
-      quantity,
+      quantity: resolvedQuantity,
       note,
     });
     onOpenChange(false);
   };
 
   const handleAskWhatsApp = (e: React.MouseEvent<HTMLAnchorElement>) => {
-    if (!validateRequiredNote()) {
+    if (!validateBeforeAdd()) {
       e.preventDefault();
     }
   };
@@ -112,7 +132,7 @@ export function DishDrawer({
     selectedFilling,
     canSpecifyWeight ? weight : "",
     note,
-    quantity
+    resolvedQuantity
   );
 
   return (
@@ -162,6 +182,49 @@ export function DishDrawer({
               </p>
             </div>
 
+            {asksCookieCount && (
+              <div className="mt-5 border-t border-choco-200/80 pt-4">
+                <label
+                  htmlFor="dish-cookie-count"
+                  className="mb-1.5 block text-xs font-semibold text-choco-900"
+                >
+                  How many cookies? <span className="text-red-700">*</span>
+                </label>
+                <input
+                  ref={cookieCountRef}
+                  id="dish-cookie-count"
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  step={1}
+                  required
+                  value={cookieCountInput}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setCookieCountInput(val);
+                    const parsed = Number.parseInt(val, 10);
+                    if (Number.isFinite(parsed) && parsed >= 1) {
+                      setQuantity(parsed);
+                      setCookieCountError(null);
+                    }
+                  }}
+                  placeholder="Enter cookie count (e.g. 6, 12, 24)"
+                  aria-invalid={Boolean(cookieCountError)}
+                  className={`w-full rounded-xl bg-choco-50/70 px-3.5 py-2.5 text-base text-choco-900 ring-1 outline-none placeholder:text-choco-400 focus:bg-white focus:ring-2 focus:ring-choco-600 sm:text-sm ${
+                    cookieCountError ? "ring-red-400" : "ring-choco-200"
+                  }`}
+                />
+                <p className="mt-1.5 text-[11px] text-choco-500">
+                  Enter any count you&apos;d like — final quote confirmed on WhatsApp.
+                </p>
+                {cookieCountError && (
+                  <p role="alert" className="mt-1 text-xs font-medium text-red-700">
+                    {cookieCountError}
+                  </p>
+                )}
+              </div>
+            )}
+
             {canSpecifyWeight && (
               <div className="mt-5 border-t border-choco-200/80 pt-4">
                 <label
@@ -179,7 +242,7 @@ export function DishDrawer({
                   value={weight}
                   onChange={(e) => setWeight(e.target.value)}
                   placeholder="Type preferred weight (e.g. 500g, 1 kg, or loaf size)"
-                  className="w-full rounded-xl bg-choco-50/70 px-3.5 py-2.5 text-sm text-choco-900 ring-1 ring-choco-200 outline-none placeholder:text-choco-400 focus:bg-white focus:ring-2 focus:ring-choco-600"
+                  className="w-full rounded-xl bg-choco-50/70 px-3.5 py-2.5 text-base text-choco-900 ring-1 ring-choco-200 outline-none placeholder:text-choco-400 focus:bg-white focus:ring-2 focus:ring-choco-600 sm:text-sm"
                 />
               </div>
             )}
@@ -319,7 +382,7 @@ export function DishDrawer({
                     : "e.g. less sweet, theme preference, message on cake…"
                 }
                 aria-invalid={Boolean(noteError)}
-                className={`w-full rounded-xl bg-choco-50/70 px-3.5 py-2.5 text-sm text-choco-900 ring-1 outline-none placeholder:text-choco-400 focus:bg-white focus:ring-2 focus:ring-choco-600 ${
+                className={`w-full rounded-xl bg-choco-50/70 px-3.5 py-2.5 text-base text-choco-900 ring-1 outline-none placeholder:text-choco-400 focus:bg-white focus:ring-2 focus:ring-choco-600 sm:text-sm ${
                   noteError ? "ring-red-400" : "ring-choco-200"
                 }`}
               />
@@ -340,18 +403,32 @@ export function DishDrawer({
               <div className="inline-flex shrink-0 items-center rounded-full bg-white ring-1 ring-choco-300">
                 <button
                   type="button"
-                  onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                  onClick={() => {
+                    const next = Math.max(1, resolvedQuantity - 1);
+                    setQuantity(next);
+                    if (asksCookieCount) {
+                      setCookieCountInput(String(next));
+                      setCookieCountError(null);
+                    }
+                  }}
                   aria-label="Decrease quantity"
                   className="inline-flex h-11 w-10 items-center justify-center rounded-full text-base font-semibold text-choco-800 transition hover:bg-choco-100"
                 >
                   −
                 </button>
                 <span className="min-w-[1.75rem] text-center text-sm font-semibold text-choco-900">
-                  {quantity}
+                  {resolvedQuantity}
                 </span>
                 <button
                   type="button"
-                  onClick={() => setQuantity((q) => q + 1)}
+                  onClick={() => {
+                    const next = resolvedQuantity + 1;
+                    setQuantity(next);
+                    if (asksCookieCount) {
+                      setCookieCountInput(String(next));
+                      setCookieCountError(null);
+                    }
+                  }}
                   aria-label="Increase quantity"
                   className="inline-flex h-11 w-10 items-center justify-center rounded-full text-base font-semibold text-choco-800 transition hover:bg-choco-100"
                 >

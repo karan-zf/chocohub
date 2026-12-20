@@ -1,5 +1,6 @@
 import type { MenuCategory, SelectedDish } from "../types/menu";
 import {
+  isCookieCountCategory,
   isFillingEligibleCategory,
   isNoteMandatoryItem,
   isWeightEligibleCategory,
@@ -25,6 +26,7 @@ export function MenuSection({
 }: MenuSectionProps) {
   const customisable = isFillingEligibleCategory(category.id);
   const weightApplicable = isWeightEligibleCategory(category.id);
+  const cookieCountPrompt = isCookieCountCategory(category.id);
   const categoryItemCount = category.groups.reduce(
     (sum, group) => sum + group.items.length,
     0
@@ -69,7 +71,7 @@ export function MenuSection({
                 {group.title}
               </h3>
             )}
-            <ul className="grid grid-cols-1 items-stretch gap-3.5 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
+            <ul className="grid grid-cols-2 items-stretch gap-2.5 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
               {group.items.map((item) => {
                 const dish: SelectedDish = {
                   item,
@@ -85,6 +87,7 @@ export function MenuSection({
                       customisable={customisable}
                       weightApplicable={weightApplicable}
                       noteMandatory={isNoteMandatoryItem(item.id)}
+                      cookieCountPrompt={cookieCountPrompt}
                       onSelect={() => onSelectDish(dish)}
                       onQuickAdd={() => onQuickAdd(dish)}
                       onQuickDecrement={() => onQuickDecrement(item.id)}

@@ -4,7 +4,6 @@ import type { BagItem, FulfilmentMode, InquiryFormState } from "../types/menu";
 import { dishImageSrc, onDishImageError } from "../lib/imagePath";
 import { isWeightEligibleCategory } from "../lib/menuIndex";
 import {
-  buildGoogleMapsPickerUrl,
   buildGoogleMapsPinUrl,
   buildInquiryMessage,
   buildInquiryWhatsAppUrl,
@@ -123,6 +122,7 @@ export function InquiryBagDrawer({
 
   const validate = (): boolean => {
     const next: FormErrors = {};
+    const today = getTodayIsoDate();
     if (!form.name.trim()) {
       next.name = "Please enter your name.";
     }
@@ -132,6 +132,8 @@ export function InquiryBagDrawer({
     }
     if (!form.deliveryDate) {
       next.deliveryDate = "Please select a delivery or pickup date.";
+    } else if (!/^\d{4}-\d{2}-\d{2}$/.test(form.deliveryDate) || form.deliveryDate < today) {
+      next.deliveryDate = "Please choose today or a future date.";
     }
     if (form.mode === "delivery" && !form.address.trim()) {
       next.address = "Please enter your delivery address.";
@@ -313,7 +315,7 @@ export function InquiryBagDrawer({
                                   onUpdateWeight(item.key, e.target.value)
                                 }
                                 placeholder="Optional weight (e.g. 500g, 1 kg)"
-                                className="w-full rounded-xl bg-choco-50/70 px-3 py-2 text-xs text-choco-900 ring-1 ring-choco-200/80 outline-none placeholder:text-choco-400 focus:bg-white focus:ring-2 focus:ring-choco-600"
+                                className="w-full rounded-xl bg-choco-50/70 px-3 py-2 text-base text-choco-900 ring-1 ring-choco-200/80 outline-none placeholder:text-choco-400 focus:bg-white focus:ring-2 focus:ring-choco-600 sm:text-xs"
                               />
                             </div>
                           )}
@@ -333,7 +335,7 @@ export function InquiryBagDrawer({
                                 onUpdateNote(item.key, e.target.value)
                               }
                               placeholder="Optional note (flavour twist, sweetness, message…)"
-                              className="w-full rounded-xl bg-choco-50/70 px-3 py-2 text-xs text-choco-900 ring-1 ring-choco-200/80 outline-none placeholder:text-choco-400 focus:bg-white focus:ring-2 focus:ring-choco-600"
+                              className="w-full rounded-xl bg-choco-50/70 px-3 py-2 text-base text-choco-900 ring-1 ring-choco-200/80 outline-none placeholder:text-choco-400 focus:bg-white focus:ring-2 focus:ring-choco-600 sm:text-xs"
                             />
                           </div>
                         </div>
@@ -363,7 +365,7 @@ export function InquiryBagDrawer({
                         value={form.name}
                         onChange={(e) => updateField("name", e.target.value)}
                         placeholder="Your full name"
-                        className={`w-full rounded-xl bg-choco-50/60 px-3.5 py-2.5 text-sm text-choco-900 ring-1 outline-none placeholder:text-choco-400 focus:bg-white focus:ring-2 focus:ring-choco-600 ${
+                        className={`w-full rounded-xl bg-choco-50/60 px-3.5 py-2.5 text-base text-choco-900 ring-1 outline-none placeholder:text-choco-400 focus:bg-white focus:ring-2 focus:ring-choco-600 sm:text-sm ${
                           errors.name ? "ring-red-400" : "ring-choco-200"
                         }`}
                       />
@@ -390,7 +392,7 @@ export function InquiryBagDrawer({
                         value={form.phone}
                         onChange={(e) => updateField("phone", e.target.value)}
                         placeholder="+91 98765 43210"
-                        className={`w-full rounded-xl bg-choco-50/60 px-3.5 py-2.5 text-sm text-choco-900 ring-1 outline-none placeholder:text-choco-400 focus:bg-white focus:ring-2 focus:ring-choco-600 ${
+                        className={`w-full rounded-xl bg-choco-50/60 px-3.5 py-2.5 text-base text-choco-900 ring-1 outline-none placeholder:text-choco-400 focus:bg-white focus:ring-2 focus:ring-choco-600 sm:text-sm ${
                           errors.phone ? "ring-red-400" : "ring-choco-200"
                         }`}
                       />
@@ -415,10 +417,17 @@ export function InquiryBagDrawer({
                       required
                       min={minDate}
                       value={form.deliveryDate}
-                      onChange={(e) =>
-                        updateField("deliveryDate", e.target.value)
-                      }
-                      className={`w-full rounded-xl bg-choco-50/60 px-3.5 py-2.5 text-sm text-choco-900 ring-1 outline-none focus:bg-white focus:ring-2 focus:ring-choco-600 ${
+                      onChange={(e) => {
+                        const value = e.target.value;
+                        updateField("deliveryDate", value);
+                        if (value && value < getTodayIsoDate()) {
+                          setErrors((prev) => ({
+                            ...prev,
+                            deliveryDate: "Please choose today or a future date.",
+                          }));
+                        }
+                      }}
+                      className={`w-full rounded-xl bg-choco-50/60 px-3.5 py-2.5 text-base text-choco-900 ring-1 outline-none focus:bg-white focus:ring-2 focus:ring-choco-600 sm:text-sm ${
                         errors.deliveryDate ? "ring-red-400" : "ring-choco-200"
                       }`}
                     />
@@ -479,7 +488,7 @@ export function InquiryBagDrawer({
                             updateField("address", e.target.value)
                           }
                           placeholder="House/flat number, street, landmark, area"
-                          className={`w-full resize-none rounded-xl bg-choco-50/60 px-3.5 py-2.5 text-sm text-choco-900 ring-1 outline-none placeholder:text-choco-400 focus:bg-white focus:ring-2 focus:ring-choco-600 ${
+                          className={`w-full resize-none rounded-xl bg-choco-50/60 px-3.5 py-2.5 text-base text-choco-900 ring-1 outline-none placeholder:text-choco-400 focus:bg-white focus:ring-2 focus:ring-choco-600 sm:text-sm ${
                             errors.address ? "ring-red-400" : "ring-choco-200"
                           }`}
                         />
@@ -502,18 +511,6 @@ export function InquiryBagDrawer({
                             ? "Fetching location…"
                             : "Use current location"}
                         </button>
-                        <a
-                          href={buildGoogleMapsPickerUrl(
-                            form.address,
-                            form.coordinates
-                          )}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-choco-800 ring-1 ring-choco-300 transition hover:bg-choco-50"
-                        >
-                          <MapIcon />
-                          Pick on Google Maps
-                        </a>
                       </div>
 
                       {form.coordinates && (
@@ -571,7 +568,7 @@ export function InquiryBagDrawer({
                       value={form.bakerNote}
                       onChange={(e) => updateField("bakerNote", e.target.value)}
                       placeholder="Theme, colours, message on cake, allergies, or healthier request"
-                      className="w-full resize-none rounded-xl bg-choco-50/60 px-3.5 py-2.5 text-sm text-choco-900 ring-1 ring-choco-200 outline-none placeholder:text-choco-400 focus:bg-white focus:ring-2 focus:ring-choco-600"
+                      className="w-full resize-none rounded-xl bg-choco-50/60 px-3.5 py-2.5 text-base text-choco-900 ring-1 ring-choco-200 outline-none placeholder:text-choco-400 focus:bg-white focus:ring-2 focus:ring-choco-600 sm:text-sm"
                     />
                   </div>
 
@@ -674,24 +671,6 @@ function PinIcon() {
     >
       <path d="M10 17.5s5.5-4.7 5.5-9a5.5 5.5 0 1 0-11 0c0 4.3 5.5 9 5.5 9Z" />
       <circle cx="10" cy="8.5" r="2" />
-    </svg>
-  );
-}
-
-function MapIcon() {
-  return (
-    <svg
-      viewBox="0 0 20 20"
-      aria-hidden="true"
-      className="h-3.5 w-3.5"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M3 5.2 7.5 3.5l5 1.8L17 3.5v11.3l-4.5 1.7-5-1.8L3 16.5V5.2Z" />
-      <path d="M7.5 3.5v11.2M12.5 5.3v11.2" />
     </svg>
   );
 }

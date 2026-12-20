@@ -8,7 +8,7 @@ import type {
 import { whatsappUrl } from "../config/site";
 
 export const PHOTO_REMINDER_TEXT =
-  "Attach your reference photo right after WhatsApp opens.";
+  "Ordering for someone else? Please share their delivery location and your reference photo right after WhatsApp opens.";
 
 export const INDICATIVE_ESTIMATE_TEXT =
   "Indicative estimate / final quote confirmed on WhatsApp.";
@@ -32,20 +32,6 @@ export function buildGoogleMapsPinUrl(coords: GeoCoordinates): string {
   return `https://www.google.com/maps?q=${coords.lat.toFixed(6)},${coords.lng.toFixed(6)}`;
 }
 
-export function buildGoogleMapsPickerUrl(
-  address: string,
-  coords: GeoCoordinates | null
-): string {
-  if (coords) {
-    return `https://www.google.com/maps/search/?api=1&query=${coords.lat.toFixed(6)},${coords.lng.toFixed(6)}`;
-  }
-  const trimmed = address.trim();
-  if (trimmed) {
-    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(trimmed)}`;
-  }
-  return "https://www.google.com/maps";
-}
-
 export function formatDisplayDate(isoDate: string): string {
   if (!isoDate) return "";
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate);
@@ -62,6 +48,16 @@ export function formatDisplayDate(isoDate: string): string {
   });
 }
 
+function formatQuantityLabel(
+  categoryId: string,
+  quantity: number
+): string {
+  if (categoryId === "cookies-biscuits") {
+    return `× ${quantity} ${quantity === 1 ? "cookie" : "cookies"}`;
+  }
+  return `× ${quantity}`;
+}
+
 export function buildSingleDishMessage(
   dish: SelectedDish,
   filling: SelectedFilling | null,
@@ -70,28 +66,28 @@ export function buildSingleDishMessage(
   quantity = 1
 ): string {
   const lines: string[] = [
-    `Hi The Choco Hub Co.! I'd like to inquire about:`,
+    `*The Choco Hub Co. — Menu Inquiry*`,
     ``,
-    `• ${dish.item.name} (${dish.category.title}) × ${quantity}`,
+    `• *${dish.item.name}* (${dish.category.title}) ${formatQuantityLabel(dish.category.id, quantity)}`,
   ];
 
   const trimmedWeight = weight.trim();
   if (trimmedWeight) {
-    lines.push(`  Weight: ${trimmedWeight}`);
+    lines.push(`  – Weight: ${trimmedWeight}`);
   }
 
   if (filling) {
-    lines.push(`  Filling: ${formatFillingLine(filling)}`);
+    lines.push(`  – Filling: ${formatFillingLine(filling)}`);
   }
 
   const trimmedNote = note.trim();
   if (trimmedNote) {
-    lines.push(`  Note: ${trimmedNote}`);
+    lines.push(`  – Note: ${trimmedNote}`);
   }
 
   lines.push(``);
-  lines.push(PHOTO_REMINDER_TEXT);
-  lines.push(INDICATIVE_ESTIMATE_TEXT);
+  lines.push(`_${PHOTO_REMINDER_TEXT}_`);
+  lines.push(`_${INDICATIVE_ESTIMATE_TEXT}_`);
 
   return lines.join("\n");
 }
@@ -100,59 +96,62 @@ export function buildInquiryMessage(
   items: BagItem[],
   form: InquiryFormState
 ): string {
-  const lines: string[] = [
-    `Hi The Choco Hub Co.! I'd like to place a bakery inquiry:`,
-    ``,
-  ];
+  const lines: string[] = [`*The Choco Hub Co. — Bakery Inquiry*`, ``];
 
   const name = form.name.trim();
   const phone = form.phone.trim();
   const address = form.address.trim();
   const bakerNote = form.bakerNote.trim();
 
-  if (name) lines.push(`Name: ${name}`);
-  if (phone) lines.push(`Contact: ${phone}`);
+  lines.push(`*Order Details*`);
+  if (name) lines.push(`• Name: ${name}`);
+  if (phone) lines.push(`• Contact: ${phone}`);
+  if (form.deliveryDate) {
+    lines.push(`• Date: ${formatDisplayDate(form.deliveryDate)}`);
+  }
   if (form.mode === "delivery") {
-    lines.push(`Mode: Delivery`);
-    if (address) lines.push(`Address: ${address}`);
+    lines.push(`• Mode: Delivery`);
+    if (address) lines.push(`• Address: ${address}`);
     if (form.coordinates) {
       lines.push(
-        `Location pin: ${formatCoordinates(form.coordinates)} (${buildGoogleMapsPinUrl(form.coordinates)})`
+        `• Location Pin: ${formatCoordinates(form.coordinates)} — ${buildGoogleMapsPinUrl(form.coordinates)}`
       );
     }
   } else {
-    lines.push(`Mode: Pickup`);
-  }
-  if (form.deliveryDate) {
-    lines.push(`Delivery Date: ${formatDisplayDate(form.deliveryDate)}`);
+    lines.push(`• Mode: Pickup`);
   }
 
   lines.push(``);
-  lines.push(`Items:`);
+  lines.push(`*Items*`);
 
   items.forEach((item, index) => {
     lines.push(
-      `${index + 1}. ${item.itemName} (${item.categoryTitle}) × ${item.quantity}`
+      `${index + 1}. *${item.itemName}* (${item.categoryTitle}) ${formatQuantityLabel(item.categoryId, item.quantity)}`
     );
     const itemWeight = item.weight.trim();
     if (itemWeight) {
-      lines.push(`   Weight: ${itemWeight}`);
+      lines.push(`   – Weight: ${itemWeight}`);
     }
     if (item.filling) {
-      lines.push(`   Filling: ${formatFillingLine(item.filling)}`);
+      lines.push(`   – Filling: ${formatFillingLine(item.filling)}`);
     }
     const itemNote = item.note.trim();
     if (itemNote) {
-      lines.push(`   Note: ${itemNote}`);
+      lines.push(`   – Note: ${itemNote}`);
+    }
+    if (index < items.length - 1) {
+      lines.push(``);
     }
   });
 
   if (bakerNote) {
     lines.push(``);
-    lines.push(`Note for baker: ${bakerNote}`);
+    lines.push(`*Note for Baker*`);
+    lines.push(bakerNote);
   }
 
   lines.push(``);
+  lines.push(`—`);
   lines.push(PHOTO_REMINDER_TEXT);
   lines.push(INDICATIVE_ESTIMATE_TEXT);
 

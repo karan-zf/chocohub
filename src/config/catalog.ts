@@ -172,6 +172,13 @@ export const weightEligibleCategoryIds: readonly string[] = [
 export const mandatoryNoteItemIds: readonly string[] = ["cupcake-any-flavour"];
 
 /**
+ * 4. Cookie Quantity Prompt:
+ *    Categories that open DishDrawer asking the buyer "How many cookies?"
+ *    with a free numeric input before adding to the bag (no fixed pack prices).
+ */
+export const cookieCountCategoryIds: readonly string[] = ["cookies-biscuits"];
+
+/**
  * Optional numeric "+₹" extra amounts keyed by filling item ID from `menu.json`.
  * Keep `null` when pricing varies by weight/order — renders `+₹ extra` without
  * inventing fixed prices. Replace any `null` with a number (e.g. `150`) to show `+₹150`.

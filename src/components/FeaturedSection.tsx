@@ -1,6 +1,7 @@
 import type { ResolvedOccasionCombo, SelectedDish } from "../types/menu";
 import { dishImageSrc, onDishImageError } from "../lib/imagePath";
 import {
+  isCookieCountCategory,
   isFillingEligibleCategory,
   isNoteMandatoryItem,
   isWeightEligibleCategory,
@@ -52,10 +53,12 @@ export function FeaturedSection({
           <div className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-4 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-6">
             {mostOrdered.map((dish) => {
               const qty = quantityByItemId.get(dish.item.id) ?? 0;
-              const customisable =
+              const isCustomise =
                 isFillingEligibleCategory(dish.category.id) ||
                 isWeightEligibleCategory(dish.category.id) ||
                 isNoteMandatoryItem(dish.item.id);
+              const needsCookiePrompt = isCookieCountCategory(dish.category.id);
+              const opensPopup = isCustomise || needsCookiePrompt;
               return (
                 <article
                   key={dish.item.id}
@@ -99,11 +102,11 @@ export function FeaturedSection({
                     <button
                       type="button"
                       onClick={() =>
-                        customisable ? onSelectDish(dish) : onQuickAdd(dish)
+                        opensPopup ? onSelectDish(dish) : onQuickAdd(dish)
                       }
                       className="w-full rounded-full border border-choco-300 bg-choco-50 px-3 py-1.5 text-xs font-semibold text-choco-800 transition hover:border-choco-700 hover:bg-choco-800 hover:text-white active:scale-[0.98]"
                     >
-                      {customisable ? "Customise" : "+ Add"}
+                      {isCustomise ? "Customise" : "Add"}
                     </button>
                   </div>
                 </article>

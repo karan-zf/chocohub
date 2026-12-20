@@ -102,7 +102,7 @@ export function Header({
                 if (e.key === "Escape") onToggleSearch();
               }}
               placeholder="Search cakes, treats & fillings…"
-              className="w-full rounded-full bg-white py-2 pr-14 pl-4 text-sm text-choco-900 ring-1 ring-choco-300 outline-none placeholder:text-choco-400 focus:ring-2 focus:ring-choco-600"
+              className="w-full rounded-full bg-white py-2 pr-14 pl-4 text-base text-choco-900 ring-1 ring-choco-300 outline-none placeholder:text-choco-400 focus:ring-2 focus:ring-choco-600 sm:text-sm"
             />
             {query && (
               <button
